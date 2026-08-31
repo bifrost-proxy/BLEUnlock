@@ -65,7 +65,7 @@ brew install --cask bifrost-proxy/tap/unlock
 curl -fsSL https://raw.githubusercontent.com/bifrost-proxy/BLEUnlock/master/install.sh | bash
 ```
 
-脚本会从本仓库下载最新 DMG 和校验文件，校验 SHA-256、App 签名完整性和 Bundle ID 后覆盖安装到 `/Applications/BLEUnlock.app`，并对安装结果再次执行签名校验。
+脚本会从本仓库下载最新 DMG 和校验文件，校验 SHA-256、App 签名完整性和 Bundle ID 后覆盖安装到 `/Applications/BLEUnlock.app`，并对安装结果再次执行签名校验。macOS 26 会按启动来源管理第三方菜单栏项目，因此脚本安装完成后不会自动启动；请从 Finder 的“应用程序”中打开 BLEUnlock。
 
 ### 手动安装
 
@@ -122,11 +122,24 @@ BLEUnlock 会开始扫描附近的 BLE 设备。选择你的设备后即可开�
 后台运行（隐藏菜单栏图标） | 隐藏菜单栏图标且不显示 Dock 图标，但 BLEUnlock 仍继续扫描并执行自动锁定/解锁。需要恢复菜单栏图标时，从“应用程序”中再次打开 BLEUnlock；该操作会自动退出后台隐藏模式。
 设置最小 RSSI | RSSI 低于该值的设备不会显示在设备扫描列表中，默认值为 `-60 dBm`。
 
+在 macOS 26 或更高版本中，也可以在“系统设置 → 菜单栏 → 允许在菜单栏显示”中确认 BLEUnlock 已开启。
+
 ### 后台性能
 
 绑定设备并启用后台运行后，BLEUnlock 的稳态性能目标是平均 CPU 低于 10%、最大常驻内存低于 80 MB。开发者可以运行 `scripts/profile-background.sh <PID> 60` 进行 60 秒采样；任一指标超限时脚本会返回失败。
 
 ## 故障排除
+
+### macOS 26 中菜单栏图标消失，设置中也没有 BLEUnlock
+
+macOS 26 的 Control Center 会记录第三方菜单栏项目的启动来源。如果 BLEUnlock 首次由终端、开发工具或安装脚本自动启动，系统可能把它错误归属到启动它的应用；当那个应用不允许显示在菜单栏时，BLEUnlock 也会被隐藏，并且不会单独出现在设置列表中。
+
+1. 退出 BLEUnlock。
+2. 打开“系统设置 → 菜单栏”，滚动到底部并点击“还原控制中心…”。这会还原菜单栏和控制中心的排列。
+3. 在 Finder 中打开“应用程序”，直接启动 BLEUnlock；不要从终端或开发工具启动第一次运行。
+4. 回到“系统设置 → 菜单栏 → 允许在菜单栏显示”，确认 BLEUnlock 已开启。
+
+新版安装脚本在 macOS 26 上默认不再自动启动 BLEUnlock，以避免再次产生错误归属。确实需要脚本启动时，可以显式传入 `--launch`。
 
 ### 设备列表里找不到我的设备
 

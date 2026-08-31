@@ -22,6 +22,7 @@ private let pauseNowPlayingNoticeShownKey = "pauseNowPlayingNoticeShown"
 private let autoCheckUpdatesKey = "autoCheckUpdates"
 private let legacyBundleIDMigrationKey = "legacyBundleIDMigrationComplete"
 private let runInBackgroundKey = "runInBackground"
+private let statusItemAutosaveName = "BLEUnlockStatusItem"
 
 private enum AppNotificationKind: String {
     case lock
@@ -150,7 +151,13 @@ func notifyUpdateAvailable() {
 @NSApplicationMain
 #endif
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation, NSUserNotificationCenterDelegate, UNUserNotificationCenterDelegate, BLEDelegate {
-    let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    let statusItem: NSStatusItem = {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        // Keep AppKit's persisted visibility state tied to a stable identity
+        // instead of an automatically assigned Item-N name.
+        item.autosaveName = statusItemAutosaveName
+        return item
+    }()
     let ble = BLE()
     let mainMenu = NSMenu()
     var deviceMenu = NSMenu()

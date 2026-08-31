@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Give the status item a stable identity and stop the installer from auto-launching BLEUnlock on macOS 26, preventing Control Center from attributing and hiding it under the terminal or installation tool.
 - Make Release install the newly published asset through the public script and verify its version, bundle ID, and code signature before updating Homebrew.
 
 ## 1.15.1
