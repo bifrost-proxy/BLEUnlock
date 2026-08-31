@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 为菜单栏项目设置稳定标识，并避免安装脚本在 macOS 26 上自动启动应用，防止 Control Center 把 BLEUnlock 错误归属到终端或安装工具后隐藏图标。
 - Release 在更新 Homebrew 前，使用公开脚本安装刚发布的产物，并复验版本、Bundle ID 与代码签名。
 
 ## 1.15.1

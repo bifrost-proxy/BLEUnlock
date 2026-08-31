@@ -65,7 +65,7 @@ brew install --cask bifrost-proxy/tap/unlock
 curl -fsSL https://raw.githubusercontent.com/bifrost-proxy/BLEUnlock/master/install.sh | bash
 ```
 
-The script downloads the latest DMG and checksum from this repository, verifies SHA-256, app signature integrity, and the bundle ID, replaces `/Applications/BLEUnlock.app`, and verifies the installed signature again.
+The script downloads the latest DMG and checksum from this repository, verifies SHA-256, app signature integrity, and the bundle ID, replaces `/Applications/BLEUnlock.app`, and verifies the installed signature again. Because macOS 26 attributes third-party menu bar items to their launch source, the script does not auto-launch after installation there; open BLEUnlock from Finder's Applications folder instead.
 
 ### Manual installation
 
@@ -124,11 +124,24 @@ Launch at Login | Launches BLEUnlock when you login.
 Run in Background (Hide Menu Bar Icon) | Hides the menu bar icon without showing a Dock icon while BLEUnlock keeps scanning and performing automatic lock/unlock actions. To restore the menu bar icon, open BLEUnlock again from Applications; this also turns off background hiding.
 Set Minimum RSSI | Devices with RSSI below this value will not be displayed in the device scan list. The default is `-60 dBm`.
 
+On macOS 26 or later, you can also confirm that BLEUnlock is enabled in System Settings > Menu Bar > Allow in the Menu Bar.
+
 ### Background Performance
 
 With at least one bound device and background mode enabled, BLEUnlock targets average CPU below 10% and maximum resident memory below 80 MB in steady state. Developers can run `scripts/profile-background.sh <PID> 60` for a 60-second sample; the script fails if either limit is exceeded.
 
 ## Troubleshooting
+
+### The menu bar icon is missing on macOS 26 and BLEUnlock is not in Settings
+
+macOS 26 Control Center records which application launched a third-party menu bar item. If a terminal, development tool, or installation script launches BLEUnlock for the first time, Control Center can incorrectly assign the item to that launcher. When the launcher is disabled under Allow in the Menu Bar, BLEUnlock is hidden as well and has no separate Settings row.
+
+1. Quit BLEUnlock.
+2. Open System Settings > Menu Bar, scroll to the bottom, and choose Reset Control Center. This resets the menu bar and Control Center arrangement.
+3. In Finder, open Applications and launch BLEUnlock directly. Do not use Terminal or a development tool for this first launch.
+4. Return to System Settings > Menu Bar > Allow in the Menu Bar and confirm that BLEUnlock is enabled.
+
+The current installation script avoids auto-launching BLEUnlock on macOS 26 so the incorrect ownership is not recreated. Pass `--launch` explicitly only when automatic launch is required.
 
 ### Can't find my device in the list
 

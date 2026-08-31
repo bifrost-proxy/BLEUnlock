@@ -5,14 +5,14 @@ set -euo pipefail
 REPOSITORY="bifrost-proxy/BLEUnlock"
 INSTALL_DIR="${BLEUNLOCK_INSTALL_DIR:-/Applications}"
 RELEASE_TAG="${BLEUNLOCK_VERSION:-}"
-LAUNCH_APP=1
+LAUNCH_MODE="auto"
 
 usage() {
   cat <<'EOF'
 Install the latest BLEUnlock GitHub Release into /Applications.
 
 Usage:
-  install.sh [--version vX.Y.Z] [--install-dir DIR] [--no-launch]
+  install.sh [--version vX.Y.Z] [--install-dir DIR] [--launch|--no-launch]
 
 Environment variables:
   BLEUNLOCK_VERSION       Release tag to install, for example v1.14.3
@@ -38,7 +38,11 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --no-launch)
-      LAUNCH_APP=0
+      LAUNCH_MODE="never"
+      shift
+      ;;
+    --launch)
+      LAUNCH_MODE="always"
       shift
       ;;
     -h|--help)
@@ -53,9 +57,18 @@ done
 
 [[ "$(uname -s)" == "Darwin" ]] || die "macOS is required"
 
-for command in curl hdiutil shasum ditto codesign defaults; do
+for command in curl hdiutil shasum ditto codesign defaults sw_vers cut open; do
   command -v "${command}" >/dev/null 2>&1 || die "required command not found: ${command}"
 done
+
+macos_major="$(sw_vers -productVersion | cut -d. -f1)"
+[[ "${macos_major}" =~ ^[0-9]+$ ]] || die "could not determine the macOS major version"
+
+launch_app=1
+if [[ "${LAUNCH_MODE}" == "never" ]] ||
+   [[ "${LAUNCH_MODE}" == "auto" && "${macos_major}" -ge 26 ]]; then
+  launch_app=0
+fi
 
 if [[ -z "${RELEASE_TAG}" ]]; then
   latest_url="$(curl --fail --silent --show-error --location \
@@ -132,6 +145,9 @@ codesign --verify --deep --strict --verbose=2 "${destination_app}" || \
 
 printf 'Installed BLEUnlock %s to %s\n' "${RELEASE_TAG}" "${destination_app}"
 
-if [[ ${LAUNCH_APP} -eq 1 ]]; then
+if [[ ${launch_app} -eq 1 ]]; then
   open "${destination_app}"
+elif [[ "${LAUNCH_MODE}" == "auto" && "${macos_major}" -ge 26 ]]; then
+  printf 'macOS 26 manages third-party menu bar ownership. Open %s from Finder to finish setup.\n' \
+    "${destination_app}"
 fi

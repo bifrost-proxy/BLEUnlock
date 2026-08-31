@@ -131,6 +131,13 @@ xcrun --sdk macosx swiftc \
   -lsqlite3 \
   -o "${EXECUTABLE}"
 
+# Recent Command Line Tools can place the dSYM beside the output binary. Keep
+# debug symbols outside the app bundle so packaging verification does not treat
+# the DWARF image as an unsigned nested executable.
+if [[ -d "${EXECUTABLE}.dSYM" ]]; then
+  mv "${EXECUTABLE}.dSYM" "${BUILD_DIR}/BLEUnlockLocal.dSYM"
+fi
+
 cp "${ROOT_DIR}/BLEUnlock/Info.plist" "${CONTENTS_DIR}/Info.plist"
 plutil -replace CFBundleExecutable -string BLEUnlockLocal "${CONTENTS_DIR}/Info.plist"
 plutil -replace CFBundleIdentifier -string "${BUNDLE_ID}" "${CONTENTS_DIR}/Info.plist"
