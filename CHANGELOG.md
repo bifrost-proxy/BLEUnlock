@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Make Release install the newly published asset through the public script and verify its version, bundle ID, and code signature before updating Homebrew.
+- Fix Bluetooth monitoring staying suspended after system wake when the screen is unlocked, or the display goes back to sleep, within about one second of waking. Previously the bound device stayed "not detected" until a later sleep/wake cycle or a relaunch.
 
 ## 1.15.1
 
