@@ -196,6 +196,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
     var automationPermissionPromptedApps: Set<ManagedMediaApp> = []
     let mediaControlQueue = DispatchQueue(label: "com.bifrost-proxy.BLEUnlock.media-control", qos: .userInitiated)
     var systemWakeTimer: Timer?
+    var unlockedSinceSystemWake = false
     var wakeUnlockTimer: Timer?
     var postUnlockRetryTimer: Timer?
     var permissionRecoveryTimer: Timer?
@@ -1701,9 +1702,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
         })
     }
 
+    /// Cancel everything scheduled by a wake, including Bluetooth recovery.
+    /// Only a new system sleep may do this: it suspends monitoring again, and
+    /// the next wake schedules a fresh recovery.
     func cancelWakeRelatedTimers() {
         systemWakeTimer?.invalidate()
         systemWakeTimer = nil
+        cancelWakeUnlockTimers()
+    }
+
+    /// Cancel pending automatic unlock attempts but keep `systemWakeTimer`.
+    /// That timer is the only thing that resumes monitoring after a system
+    /// sleep, so dropping it on a quick unlock (Touch ID, Apple Watch) or on
+    /// display sleep left scanning suspended until a later wake or a relaunch.
+    func cancelWakeUnlockTimers() {
         wakeUnlockTimer?.invalidate()
         wakeUnlockTimer = nil
         postUnlockRetryTimer?.invalidate()
@@ -1731,7 +1743,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
     @objc func onDisplaySleep() {
         print("display sleep")
         displaySleep = true
-        cancelWakeRelatedTimers()
+        cancelWakeUnlockTimers()
     }
 
     @objc func onSystemWake() {
@@ -1740,6 +1752,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
         // CoreBluetooth can recover. Hide the Dock icon immediately on wake;
         // the delayed block is only for Bluetooth and unlock recovery.
         hideDockIcon(reason: "system wake")
+        unlockedSinceSystemWake = false
         systemWakeTimer?.invalidate()
         systemWakeTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: false, block: { [weak self] _ in
             guard let self = self else { return }
@@ -1747,6 +1760,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
             print("delayed system wake job")
             self.systemSleep = false
             self.ble.resumeMonitoringAfterSystemWake()
+            // The user may already have unlocked, or the display may have gone
+            // back to sleep, while this was pending: no unlock attempt then.
+            guard !self.unlockedSinceSystemWake, !self.displaySleep else { return }
             self.lastWakeAt = Date().timeIntervalSince1970
             self.scheduleWakeUnlock(after: 1.0)
         })
@@ -1765,7 +1781,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
     }
 
     @objc func onUnlock() {
-        cancelWakeRelatedTimers()
+        unlockedSinceSystemWake = true
+        cancelWakeUnlockTimers()
         inScreensaver = false
         lastSystemSleepStartedAt = 0
         lastScreensaverStartedAt = 0
